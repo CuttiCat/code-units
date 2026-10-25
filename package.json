@@ -1,0 +1,61 @@
+{
+  "name": "@cutticat/code-units",
+  "publishConfig": {
+    "access": "public"
+  },
+  "version": "1.0.0",
+  "description": "Two bytes in one JavaScript character, nulls and lone surrogates included",
+  "author": "Maksim Victorovich Fomin",
+  "repository": {
+    "type": "git",
+    "url": "https://gitflic.ru/project/cutticat-npm/code-units"
+  },
+  "homepage": "https://cutticat.com",
+  "keywords": [
+    "bytes",
+    "string",
+    "code-units",
+    "utf-16",
+    "encoding",
+    "cutticat"
+  ],
+  "type": "module",
+  "packageManager": "pnpm@10.17.0",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "lint:fix:unsafe": "biome check --write --unsafe .",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "clean": "rimraf ./dist",
+    "build": "tsc --noEmit -p ./tsconfig.build.json && tsdown",
+    "test": "tsx --test \"./tests/**/*.test.ts\"",
+    "test:watch": "tsx --test --watch \"./tests/**/*.test.ts\"",
+    "test:coverage": "tsx --test --experimental-test-coverage \"./tests/**/*.test.ts\"",
+    "prepack": "md-url-map pack",
+    "postpack": "git checkout -- README.md"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.4.6",
+    "@cutticat/md-url-map": "^2.0.0",
+    "@types/node": "^25.0.3",
+    "rimraf": "^6.1.0",
+    "tsdown": "0.23.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.9.3"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist/**/*"
+  ],
+  "license": "MIT"
+}
