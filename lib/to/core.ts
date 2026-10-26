@@ -1,3 +1,6 @@
+import { unitsPerChunk } from "../internal/units-per-chunk.js"
+import { encodeCodeUnits } from "./internal/encode.js"
+
 /**
  * Turns bytes into UTF-16 code units.
  *
@@ -10,18 +13,10 @@
  */
 export function toCodeUnits(bytes: Uint8Array): string {
   const parts: string[] = []
-  // String.fromCharCode stops accepting arguments well below a megabyte.
-  const unitsPerChunk = 0x8000
 
   for (let i = 0; i < bytes.length; i += unitsPerChunk * 2) {
     const end = Math.min(i + unitsPerChunk * 2, bytes.length)
-    const codes: number[] = []
-
-    for (let j = i; j < end; j += 2) {
-      codes.push(bytes[j]! | ((bytes[j + 1] ?? 0) << 8))
-    }
-
-    parts.push(String.fromCharCode(...codes))
+    parts.push(encodeCodeUnits(bytes, i, end))
   }
 
   return parts.join("")

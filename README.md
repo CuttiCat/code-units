@@ -21,9 +21,16 @@ The low byte is the low eight bits. The next byte is the high eight bits. `U+000
 surrogate stay in the string.[^1] The pair is `String.fromCharCode` and `charCodeAt`. Those values
 are data, and a decoder that demands valid UTF-16 will not keep them.
 
+`toCodeUnits` and `fromCodeUnits` convert a whole value. `toCodeUnitsStream` and
+`fromCodeUnitsStream` convert one slice per pull: at most `unitsPerChunk` code units, 32768 by
+default and at most. Nothing is converted until something pulls, and cancelling leaves the tail
+unread. An empty value is an empty string, or a stream that closes without a chunk.
+
 An even length round-trips. An odd trailing byte grows a code unit whose high eight bits are zero.
-Pass the original length to `fromCodeUnits` to drop that zero. Omit `length` and the result is
-`value.length * 2` bytes. A longer `length` throws.
+Pass the original length to `fromCodeUnits` or `fromCodeUnitsStream` to drop that zero. Omit
+`length` and the result is `value.length * 2` bytes. A longer `length` throws. So does a
+`unitsPerChunk` below 1, past 32768, or not a finite integer. On a stream, a bad argument throws
+before the stream is returned.
 
 ## Installation
 
@@ -34,25 +41,50 @@ pnpm i @cutticat/code-units
 ## Quick Start
 
 ```typescript
-import { fromCodeUnits, toCodeUnits } from "@cutticat/code-units"
+import {
+  fromCodeUnits,
+  fromCodeUnitsStream,
+  toCodeUnits,
+  toCodeUnitsStream,
+} from "@cutticat/code-units"
 
-const packed = toCodeUnits(new Uint8Array([0x34, 0x12, 0xab]))
+const bytes = new Uint8Array([0x34, 0x12, 0xab])
+const packed = toCodeUnits(bytes)
 
 packed.length // 2
 packed.charCodeAt(0) // 0x1234 — low byte first
 packed.charCodeAt(1) // 0x00ab — odd byte, high half zero
 
+const encoded = toCodeUnitsStream(bytes, 1)
+const unit = await encoded.getReader().read()
+
+unit.value.length // 1
+unit.value.charCodeAt(0) // 0x1234 — the odd byte waits for the next pull
+
 fromCodeUnits(packed) // Uint8Array [0x34, 0x12, 0xab, 0x00]
 fromCodeUnits(packed, 3) // Uint8Array [0x34, 0x12, 0xab]
+
+const decoded = fromCodeUnitsStream(packed, 3, 1)
+const chunk = await decoded.getReader().read()
+
+chunk.value // Uint8Array [0x34, 0x12]
 ```
 
 ## API
 
 - `toCodeUnits(bytes)` — bytes to a string, two per code unit, low byte first. An odd trailing byte
   uses a zero high byte. `U+0000` and lone surrogates are kept.
+- `toCodeUnitsStream(bytes, unitsPerChunk?)` — bytes to a stream of strings, two per code unit, low
+  byte first. Each pull emits at most `unitsPerChunk` code units. Joining the chunks gives the
+  `toCodeUnits` string, including a zero high byte on an odd tail. An empty input closes without a
+  chunk.
 - `fromCodeUnits(value, length?)` — the string back to bytes. `length` defaults to
   `value.length * 2`. A shorter length keeps that many leading bytes. `TypeError` when `length` is
   not a finite integer. `RangeError` when it is negative or past the stored bytes.
+- `fromCodeUnitsStream(value, length?, unitsPerChunk?)` — the string back to a stream of bytes,
+  low byte first. Each pull yields at most `unitsPerChunk` code units, cut to `length`. `length`
+  defaults to `value.length * 2`. A bad `length` or `unitsPerChunk` throws before the stream is
+  returned.
 
 ## Documentation
 

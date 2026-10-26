@@ -18,12 +18,29 @@ and reads that string back. Built as an ESM module via tsdown. Source in `lib/`,
 
 - `code-units/`
   - `lib/` — library source
-    - `index.ts` — public entry
-    - `from.ts` — `fromCodeUnits`
-    - `to.ts` — `toCodeUnits`
+    - `index.ts` — public entry. Does not re-export `internal/`
+    - `internal/` — slice size shared by `from` and `to`
+      - `units-per-chunk.ts` — `unitsPerChunk`, `assertUnitsPerChunk`
+    - `from/` — string back to bytes
+      - `index.ts` — re-exports `fromCodeUnits` and `fromCodeUnitsStream`
+      - `core.ts` — `fromCodeUnits`
+      - `stream.ts` — `fromCodeUnitsStream`
+      - `internal/` — shared by the two `from` functions, not re-exported
+        - `decode.ts` — `decodeCodeUnits`
+        - `length.ts` — `assertCodeUnitLength`
+    - `to/` — bytes into a string
+      - `index.ts` — re-exports `toCodeUnits` and `toCodeUnitsStream`
+      - `core.ts` — `toCodeUnits`
+      - `stream.ts` — `toCodeUnitsStream`
+      - `internal/` — shared by the two `to` functions, not re-exported
+        - `encode.ts` — `encodeCodeUnits`
   - `tests/` — Node.js test runner via `tsx`, mirrors `lib/`
-    - `from.test.ts`
-    - `to.test.ts`
+    - `from/`
+      - `core.test.ts`
+      - `stream.test.ts`
+    - `to/`
+      - `core.test.ts`
+      - `stream.test.ts`
   - `documents/` — documentation
   - `dist/` — build artifacts (generated, not committed)
   - `package.json`

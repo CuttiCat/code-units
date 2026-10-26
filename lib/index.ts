@@ -3,5 +3,5 @@
  *
  * @packageDocumentation
  */
-export * from "./from.js"
-export * from "./to.js"
+export * from "./from/index.js"
+export * from "./to/index.js"
