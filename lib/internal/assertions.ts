@@ -1,3 +1,30 @@
+import { maxUnitsPerChunk } from "../constants.js"
+
+/**
+ * Checks that a stream chunk is within {@link maxUnitsPerChunk}.
+ *
+ * @param size - Code units requested for one pull.
+ * @throws {TypeError} When `size` is not a finite integer.
+ * @throws {RangeError} When `size` is below 1 or greater than {@link maxUnitsPerChunk}.
+ */
+export function assertUnitsPerChunk(size: number): void {
+  if (!Number.isFinite(size)) {
+    throw new TypeError("unitsPerChunk is not a finite number")
+  }
+
+  if (!Number.isInteger(size)) {
+    throw new TypeError(`unitsPerChunk is not an integer: ${size}`)
+  }
+
+  if (size < 1) {
+    throw new RangeError(`unitsPerChunk is not positive: ${size}`)
+  }
+
+  if (size > maxUnitsPerChunk) {
+    throw new RangeError(`unitsPerChunk ${size} is longer than ${maxUnitsPerChunk}`)
+  }
+}
+
 /**
  * Checks that `length` counts bytes stored in `value`.
  *

@@ -1,8 +1,8 @@
 import assert from "node:assert"
 import { test } from "node:test"
-import { unitsPerChunk } from "@/internal/units-per-chunk.js"
+import { maxUnitsPerChunk } from "@/constants.js"
 import { toCodeUnits } from "@/to/core.js"
-import { toCodeUnitsStream } from "@/to/stream.js"
+import { toCodeUnitsStream, toCodeUnitsTransform } from "@/to/streams.js"
 
 // Tests
 
@@ -24,37 +24,44 @@ test("toCodeUnitsStream closes an empty input without a chunk", async () => {
 })
 
 test("toCodeUnitsStream splits a payload and pads only the final odd byte", async () => {
-  const bytes = new Uint8Array(unitsPerChunk * 2 + 1)
+  const bytes = new Uint8Array(maxUnitsPerChunk * 2 + 1)
   bytes[0] = 0x11
   bytes[1] = 0x22
-  bytes[unitsPerChunk * 2 - 2] = 0x33
-  bytes[unitsPerChunk * 2 - 1] = 0x44
-  bytes[unitsPerChunk * 2] = 0xab
+  bytes[maxUnitsPerChunk * 2 - 2] = 0x33
+  bytes[maxUnitsPerChunk * 2 - 1] = 0x44
+  bytes[maxUnitsPerChunk * 2] = 0xab
 
   const chunks = await readChunks(toCodeUnitsStream(bytes))
 
   assert.strictEqual(chunks.length, 2)
-  assert.strictEqual(chunks[0]?.length, unitsPerChunk)
+  assert.strictEqual(chunks[0]?.length, maxUnitsPerChunk)
   assert.strictEqual(chunks[0]?.charCodeAt(0), 0x2211)
-  assert.strictEqual(chunks[0]?.charCodeAt(unitsPerChunk - 1), 0x4433)
+  assert.strictEqual(chunks[0]?.charCodeAt(maxUnitsPerChunk - 1), 0x4433)
   assert.strictEqual(chunks[1], String.fromCharCode(0x00ab))
   assert.strictEqual(chunks.join(""), toCodeUnits(bytes))
 })
 
 test("toCodeUnitsStream does not read a byte until a pull asks for it", async () => {
-  const raw = new Uint8Array(unitsPerChunk * 2 + 1)
+  const raw = new Uint8Array(maxUnitsPerChunk * 2 + 1)
   raw[0] = 0x11
-  raw[unitsPerChunk * 2] = 0xab
+  raw[maxUnitsPerChunk * 2] = 0xab
 
   let reads = 0
-  const bytes = new Proxy(raw, {
-    get(target, prop) {
-      if (typeof prop === "string" && /^\d+$/.test(prop)) reads += 1
+  const watch = (target: Uint8Array): Uint8Array =>
+    new Proxy(target, {
+      get(obj, prop) {
+        if (prop === "subarray") {
+          return (start?: number, end?: number) =>
+            watch(Uint8Array.prototype.subarray.call(obj, start, end))
+        }
 
-      const value = Reflect.get(target, prop, target)
-      return typeof value === "function" ? value.bind(target) : value
-    },
-  })
+        if (typeof prop === "string" && /^\d+$/.test(prop)) reads += 1
+
+        const value = Reflect.get(obj, prop, obj)
+        return typeof value === "function" ? value.bind(obj) : value
+      },
+    })
+  const bytes = watch(raw)
 
   const stream = toCodeUnitsStream(bytes as Uint8Array)
   assert.strictEqual(reads, 0)
@@ -63,14 +70,14 @@ test("toCodeUnitsStream does not read a byte until a pull asks for it", async ()
   assert.strictEqual(reads, 0)
 
   const first = await reader.read()
-  assert.strictEqual(reads, unitsPerChunk * 2)
+  assert.strictEqual(reads, maxUnitsPerChunk * 2)
   assert.strictEqual(first.done, false)
   if (first.done) return
 
-  assert.strictEqual(first.value.length, unitsPerChunk)
+  assert.strictEqual(first.value.length, maxUnitsPerChunk)
 
   await reader.cancel()
-  assert.strictEqual(reads, unitsPerChunk * 2)
+  assert.strictEqual(reads, maxUnitsPerChunk * 2)
 })
 
 test("toCodeUnitsStream packs one code unit when asked", async () => {
@@ -96,9 +103,9 @@ test("toCodeUnitsStream rejects a negative chunk", () => {
 })
 
 test("toCodeUnitsStream rejects a chunk past the maximum", () => {
-  assert.throws(() => toCodeUnitsStream(new Uint8Array([0xab]), unitsPerChunk + 1), {
+  assert.throws(() => toCodeUnitsStream(new Uint8Array([0xab]), maxUnitsPerChunk + 1), {
     name: "RangeError",
-    message: `unitsPerChunk ${unitsPerChunk + 1} is longer than ${unitsPerChunk}`,
+    message: `unitsPerChunk ${maxUnitsPerChunk + 1} is longer than ${maxUnitsPerChunk}`,
   })
 })
 
@@ -113,6 +120,48 @@ test("toCodeUnitsStream rejects a fractional chunk", () => {
   assert.throws(() => toCodeUnitsStream(new Uint8Array([0xab]), 1.5), {
     name: "TypeError",
     message: "unitsPerChunk is not an integer: 1.5",
+  })
+})
+
+test("toCodeUnitsTransform carries an odd byte into the next chunk", async () => {
+  const input = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new Uint8Array([0x11]))
+      controller.enqueue(new Uint8Array([0x22, 0x33]))
+      controller.enqueue(new Uint8Array([0x44, 0xab]))
+      controller.close()
+    },
+  })
+  const chunks = await readChunks(input.pipeThrough(toCodeUnitsTransform(1)))
+
+  assert.deepStrictEqual(chunks, [
+    String.fromCharCode(0x2211),
+    String.fromCharCode(0x4433),
+    String.fromCharCode(0x00ab),
+  ])
+  assert.strictEqual(chunks.join(""), toCodeUnits(new Uint8Array([0x11, 0x22, 0x33, 0x44, 0xab])))
+})
+
+test("toCodeUnitsTransform splits a long chunk", async () => {
+  const input = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new Uint8Array([0x11, 0x22, 0x33, 0x44, 0xab]))
+      controller.close()
+    },
+  })
+  const chunks = await readChunks(input.pipeThrough(toCodeUnitsTransform(1)))
+
+  assert.deepStrictEqual(chunks, [
+    String.fromCharCode(0x2211),
+    String.fromCharCode(0x4433),
+    String.fromCharCode(0x00ab),
+  ])
+})
+
+test("toCodeUnitsTransform rejects an empty chunk", () => {
+  assert.throws(() => toCodeUnitsTransform(0), {
+    name: "RangeError",
+    message: "unitsPerChunk is not positive: 0",
   })
 })
 

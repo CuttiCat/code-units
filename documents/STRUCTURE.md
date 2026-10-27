@@ -18,29 +18,25 @@ and reads that string back. Built as an ESM module via tsdown. Source in `lib/`,
 
 - `code-units/`
   - `lib/` — library source
-    - `index.ts` — public entry. Does not re-export `internal/`
-    - `internal/` — slice size shared by `from` and `to`
-      - `units-per-chunk.ts` — `unitsPerChunk`, `assertUnitsPerChunk`
+    - `index.ts` — public entry. Re-exports `from/`, `to/`, and `maxUnitsPerChunk`
+    - `constants.ts` — `maxUnitsPerChunk`
+    - `internal/` — checks shared by `from` and `to`, not re-exported
+      - `assertions.ts` — `assertUnitsPerChunk`, `assertCodeUnitLength`
     - `from/` — string back to bytes
-      - `index.ts` — re-exports `fromCodeUnits` and `fromCodeUnitsStream`
+      - `index.ts` — re-exports `fromCodeUnits`, `fromCodeUnitsStream`, and `fromCodeUnitsTransform`
       - `core.ts` — `fromCodeUnits`
-      - `stream.ts` — `fromCodeUnitsStream`
-      - `internal/` — shared by the two `from` functions, not re-exported
-        - `decode.ts` — `decodeCodeUnits`
-        - `length.ts` — `assertCodeUnitLength`
+      - `streams.ts` — `fromCodeUnitsStream`, `fromCodeUnitsTransform`
     - `to/` — bytes into a string
-      - `index.ts` — re-exports `toCodeUnits` and `toCodeUnitsStream`
+      - `index.ts` — re-exports `toCodeUnits`, `toCodeUnitsStream`, and `toCodeUnitsTransform`
       - `core.ts` — `toCodeUnits`
-      - `stream.ts` — `toCodeUnitsStream`
-      - `internal/` — shared by the two `to` functions, not re-exported
-        - `encode.ts` — `encodeCodeUnits`
+      - `streams.ts` — `toCodeUnitsStream`, `toCodeUnitsTransform`
   - `tests/` — Node.js test runner via `tsx`, mirrors `lib/`
     - `from/`
       - `core.test.ts`
-      - `stream.test.ts`
+      - `streams.test.ts`
     - `to/`
       - `core.test.ts`
-      - `stream.test.ts`
+      - `streams.test.ts`
   - `documents/` — documentation
   - `dist/` — build artifacts (generated, not committed)
   - `package.json`

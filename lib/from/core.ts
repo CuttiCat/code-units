@@ -1,5 +1,4 @@
-import { decodeCodeUnits } from "./internal/decode.js"
-import { assertCodeUnitLength } from "./internal/length.js"
+import { assertCodeUnitLength } from "../internal/assertions.js"
 
 /**
  * Turns UTF-16 code units back into bytes.
@@ -13,5 +12,18 @@ import { assertCodeUnitLength } from "./internal/length.js"
  */
 export function fromCodeUnits(value: string, length = value.length * 2): Uint8Array<ArrayBuffer> {
   assertCodeUnitLength(value, length)
-  return decodeCodeUnits(value, 0, length)
+
+  const bytes = new Uint8Array(length)
+  const units = Math.floor(length / 2)
+
+  for (let i = 0; i < units; i++) {
+    const code = value.charCodeAt(i)
+
+    bytes[i * 2] = code & 0xff
+    bytes[i * 2 + 1] = code >>> 8
+  }
+
+  if (length % 2 !== 0) bytes[length - 1] = value.charCodeAt(units) & 0xff
+
+  return bytes
 }

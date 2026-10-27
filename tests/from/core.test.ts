@@ -1,7 +1,7 @@
 import assert from "node:assert"
 import { test } from "node:test"
 import { fromCodeUnits } from "@/from/core.js"
-import { unitsPerChunk } from "@/internal/units-per-chunk.js"
+import { maxUnitsPerChunk } from "@/constants.js"
 
 test("fromCodeUnits reads the low byte first", () => {
   assert.deepStrictEqual(
@@ -60,9 +60,9 @@ test("fromCodeUnits turns an empty string into an empty array", () => {
 test("fromCodeUnits reads every code unit from U+0000 through U+FFFF", () => {
   const parts: string[] = []
 
-  for (let offset = 0; offset < 0x10000; offset += unitsPerChunk) {
+  for (let offset = 0; offset < 0x10000; offset += maxUnitsPerChunk) {
     const codes: number[] = []
-    for (let code = offset; code < offset + unitsPerChunk; code++) codes.push(code)
+    for (let code = offset; code < offset + maxUnitsPerChunk; code++) codes.push(code)
     parts.push(String.fromCharCode(...codes))
   }
 

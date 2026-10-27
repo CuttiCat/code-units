@@ -1,8 +1,8 @@
 import assert from "node:assert"
 import { test } from "node:test"
 import { fromCodeUnits } from "@/from/core.js"
-import { fromCodeUnitsStream } from "@/from/stream.js"
-import { unitsPerChunk } from "@/internal/units-per-chunk.js"
+import { fromCodeUnitsStream, fromCodeUnitsTransform } from "@/from/streams.js"
+import { maxUnitsPerChunk } from "@/constants.js"
 
 // Tests
 
@@ -62,9 +62,9 @@ test("fromCodeUnitsStream rejects a fractional length", () => {
 })
 
 test("fromCodeUnitsStream splits a long string and keeps the odd tail", async () => {
-  const head = String.fromCharCode(...codes(unitsPerChunk))
+  const head = String.fromCharCode(...codes(maxUnitsPerChunk))
   const packed = head + String.fromCharCode(0x00ab)
-  const chunks = await readChunks(fromCodeUnitsStream(packed, unitsPerChunk * 2 + 1))
+  const chunks = await readChunks(fromCodeUnitsStream(packed, maxUnitsPerChunk * 2 + 1))
 
   assert.strictEqual(chunks.length, 2)
   assert.deepStrictEqual(chunks[0], fromCodeUnits(head))
@@ -72,15 +72,25 @@ test("fromCodeUnitsStream splits a long string and keeps the odd tail", async ()
 })
 
 test("fromCodeUnitsStream does not read a code unit until a pull asks for it", async () => {
-  const packed = String.fromCharCode(...codes(unitsPerChunk)) + String.fromCharCode(0x00ab)
-  const box = new String(packed)
+  const packed = String.fromCharCode(...codes(maxUnitsPerChunk)) + String.fromCharCode(0x00ab)
   const readUnit = String.prototype.charCodeAt
   let reads = 0
 
-  box.charCodeAt = function (index: number) {
-    reads += 1
-    return readUnit.call(this, index)
+  const watch = (text: string): string => {
+    const view = new String(text)
+
+    view.charCodeAt = function (index: number) {
+      reads += 1
+      return readUnit.call(this, index)
+    }
+    view.slice = function (start?: number, end?: number) {
+      return watch(String.prototype.slice.call(this, start, end))
+    }
+
+    return view as unknown as string
   }
+
+  const box = watch(packed)
 
   const stream = fromCodeUnitsStream(box as unknown as string)
   assert.strictEqual(reads, 0)
@@ -89,14 +99,14 @@ test("fromCodeUnitsStream does not read a code unit until a pull asks for it", a
   assert.strictEqual(reads, 0)
 
   const first = await reader.read()
-  assert.strictEqual(reads, unitsPerChunk)
+  assert.strictEqual(reads, maxUnitsPerChunk)
   assert.strictEqual(first.done, false)
   if (first.done) return
 
-  assert.strictEqual(first.value.byteLength, unitsPerChunk * 2)
+  assert.strictEqual(first.value.byteLength, maxUnitsPerChunk * 2)
 
   await reader.cancel()
-  assert.strictEqual(reads, unitsPerChunk)
+  assert.strictEqual(reads, maxUnitsPerChunk)
 })
 
 test("fromCodeUnitsStream keeps a short chunk and an odd tail", async () => {
@@ -120,9 +130,9 @@ test("fromCodeUnitsStream rejects a negative chunk", () => {
 })
 
 test("fromCodeUnitsStream rejects a chunk past the maximum", () => {
-  assert.throws(() => fromCodeUnitsStream(String.fromCharCode(0x00ab), 2, unitsPerChunk + 1), {
+  assert.throws(() => fromCodeUnitsStream(String.fromCharCode(0x00ab), 2, maxUnitsPerChunk + 1), {
     name: "RangeError",
-    message: `unitsPerChunk ${unitsPerChunk + 1} is longer than ${unitsPerChunk}`,
+    message: `unitsPerChunk ${maxUnitsPerChunk + 1} is longer than ${maxUnitsPerChunk}`,
   })
 })
 
@@ -143,13 +153,43 @@ test("fromCodeUnitsStream rejects a fractional chunk", () => {
   })
 })
 
+test("fromCodeUnitsTransform turns each string chunk into bytes", async () => {
+  const input = new ReadableStream<string>({
+    start(controller) {
+      controller.enqueue(String.fromCharCode(0x2211))
+      controller.enqueue(String.fromCharCode(0x0033))
+      controller.close()
+    },
+  })
+  const chunks = await readChunks(input.pipeThrough(fromCodeUnitsTransform(1)))
+
+  assert.deepStrictEqual(chunks, [new Uint8Array([0x11, 0x22]), new Uint8Array([0x33, 0x00])])
+})
+
+test("fromCodeUnitsTransform splits a long chunk", async () => {
+  const input = new ReadableStream<string>({
+    start(controller) {
+      controller.enqueue(String.fromCharCode(0x2211, 0x0033))
+      controller.close()
+    },
+  })
+  const chunks = await readChunks(input.pipeThrough(fromCodeUnitsTransform(1)))
+
+  assert.deepStrictEqual(chunks, [new Uint8Array([0x11, 0x22]), new Uint8Array([0x33, 0x00])])
+})
+
+test("fromCodeUnitsTransform rejects an empty chunk", () => {
+  assert.throws(() => fromCodeUnitsTransform(0), {
+    name: "RangeError",
+    message: "unitsPerChunk is not positive: 0",
+  })
+})
+
 // Helpers
 
 function codes(count: number): number[] {
   const values: number[] = []
-
   for (let i = 0; i < count; i++) values.push(i)
-
   return values
 }
 

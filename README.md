@@ -22,9 +22,11 @@ surrogate stay in the string.[^1] The pair is `String.fromCharCode` and `charCod
 are data, and a decoder that demands valid UTF-16 will not keep them.
 
 `toCodeUnits` and `fromCodeUnits` convert a whole value. `toCodeUnitsStream` and
-`fromCodeUnitsStream` convert one slice per pull: at most `unitsPerChunk` code units, 32768 by
-default and at most. Nothing is converted until something pulls, and cancelling leaves the tail
-unread. An empty value is an empty string, or a stream that closes without a chunk.
+`fromCodeUnitsStream` convert one slice per pull, at most `unitsPerChunk` code units. The default
+and the ceiling are `maxUnitsPerChunk`, 32768. Nothing is converted until something pulls, and
+cancelling leaves the tail unread. `toCodeUnitsTransform` and `fromCodeUnitsTransform` take chunks
+from another stream: bytes become strings, and strings become bytes. An empty value is an empty
+string, or a stream that closes without a chunk.
 
 An even length round-trips. An odd trailing byte grows a code unit whose high eight bits are zero.
 Pass the original length to `fromCodeUnits` or `fromCodeUnitsStream` to drop that zero. Omit
@@ -78,6 +80,9 @@ chunk.value // Uint8Array [0x34, 0x12]
   byte first. Each pull emits at most `unitsPerChunk` code units. Joining the chunks gives the
   `toCodeUnits` string, including a zero high byte on an odd tail. An empty input closes without a
   chunk.
+- `toCodeUnitsTransform(unitsPerChunk?)` — a `TransformStream` from byte chunks to those strings.
+  An odd byte waits for the next chunk. The leftover byte, when the writable closes, becomes a code
+  unit whose high eight bits are zero.
 - `fromCodeUnits(value, length?)` — the string back to bytes. `length` defaults to
   `value.length * 2`. A shorter length keeps that many leading bytes. `TypeError` when `length` is
   not a finite integer. `RangeError` when it is negative or past the stored bytes.
@@ -85,6 +90,11 @@ chunk.value // Uint8Array [0x34, 0x12]
   low byte first. Each pull yields at most `unitsPerChunk` code units, cut to `length`. `length`
   defaults to `value.length * 2`. A bad `length` or `unitsPerChunk` throws before the stream is
   returned.
+- `fromCodeUnitsTransform(unitsPerChunk?)` — a `TransformStream` from string chunks to those bytes.
+  Each output holds at most `unitsPerChunk` code units. A string chunk ends on a code unit, so
+  nothing is carried across chunks.
+- `maxUnitsPerChunk` — the default and the maximum `unitsPerChunk`, 32768. A larger value throws
+  before the stream or transform is returned.
 
 ## Documentation
 

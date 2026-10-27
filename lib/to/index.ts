@@ -1,2 +1,2 @@
 export * from "./core.js"
-export * from "./stream.js"
+export * from "./streams.js"

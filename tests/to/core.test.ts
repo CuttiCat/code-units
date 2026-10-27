@@ -1,6 +1,6 @@
 import assert from "node:assert"
 import { test } from "node:test"
-import { unitsPerChunk } from "@/internal/units-per-chunk.js"
+import { maxUnitsPerChunk } from "@/constants.js"
 import { toCodeUnits } from "@/to/core.js"
 
 test("toCodeUnits stores the low byte first", () => {
@@ -40,15 +40,15 @@ test("toCodeUnits writes every code unit from U+0000 through U+FFFF", () => {
 })
 
 test("toCodeUnits splits a payload across fromCharCode chunks", () => {
-  const bytes = new Uint8Array(unitsPerChunk * 2 + 2)
+  const bytes = new Uint8Array(maxUnitsPerChunk * 2 + 2)
   bytes[0] = 0x11
   bytes[1] = 0x22
-  bytes[unitsPerChunk * 2] = 0x33
-  bytes[unitsPerChunk * 2 + 1] = 0x44
+  bytes[maxUnitsPerChunk * 2] = 0x33
+  bytes[maxUnitsPerChunk * 2 + 1] = 0x44
 
   const packed = toCodeUnits(bytes)
 
-  assert.strictEqual(packed.length, unitsPerChunk + 1)
+  assert.strictEqual(packed.length, maxUnitsPerChunk + 1)
   assert.strictEqual(packed.charCodeAt(0), 0x2211)
-  assert.strictEqual(packed.charCodeAt(unitsPerChunk), 0x4433)
+  assert.strictEqual(packed.charCodeAt(maxUnitsPerChunk), 0x4433)
 })
