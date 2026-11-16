@@ -1,4 +1,4 @@
-import { maxUnitsPerChunk } from "../constants.js"
+import { maxUnitsPerChunk } from "../constants.ts"
 
 /**
  * Turns bytes into UTF-16 code units.

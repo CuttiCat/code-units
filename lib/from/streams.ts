@@ -1,6 +1,6 @@
-import { assertCodeUnitLength, assertUnitsPerChunk } from "../internal/assertions.js"
-import { maxUnitsPerChunk } from "../constants.js"
-import { fromCodeUnits } from "./core.js"
+import { assertCodeUnitLength, assertUnitsPerChunk } from "../internal/assertions.ts"
+import { maxUnitsPerChunk } from "../constants.ts"
+import { fromCodeUnits } from "./core.ts"
 
 /**
  * Pipe from packed string chunks to bytes.
@@ -18,7 +18,7 @@ import { fromCodeUnits } from "./core.js"
  * transform is returned.
  */
 export function fromCodeUnitsTransform(
-  unitsPerChunk = maxUnitsPerChunk
+  unitsPerChunk: number = maxUnitsPerChunk
 ): TransformStream<string, Uint8Array<ArrayBuffer>> {
   assertUnitsPerChunk(unitsPerChunk)
 
@@ -57,8 +57,8 @@ export function fromCodeUnitsTransform(
  */
 export function fromCodeUnitsStream(
   value: string,
-  length = value.length * 2,
-  unitsPerChunk = maxUnitsPerChunk
+  length: number = value.length * 2,
+  unitsPerChunk: number = maxUnitsPerChunk
 ): ReadableStream<Uint8Array<ArrayBuffer>> {
   assertCodeUnitLength(value, length)
   assertUnitsPerChunk(unitsPerChunk)

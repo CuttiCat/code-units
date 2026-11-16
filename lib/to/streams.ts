@@ -1,6 +1,6 @@
-import { assertUnitsPerChunk } from "../internal/assertions.js"
-import { maxUnitsPerChunk } from "../constants.js"
-import { toCodeUnits } from "./core.js"
+import { assertUnitsPerChunk } from "../internal/assertions.ts"
+import { maxUnitsPerChunk } from "../constants.ts"
+import { toCodeUnits } from "./core.ts"
 
 /**
  * Pipe from byte chunks to packed strings.
@@ -19,7 +19,7 @@ import { toCodeUnits } from "./core.js"
  * transform is returned.
  */
 export function toCodeUnitsTransform(
-  unitsPerChunk = maxUnitsPerChunk
+  unitsPerChunk: number = maxUnitsPerChunk
 ): TransformStream<Uint8Array, string> {
   assertUnitsPerChunk(unitsPerChunk)
 
@@ -85,7 +85,7 @@ export function toCodeUnitsTransform(
  */
 export function toCodeUnitsStream(
   bytes: Uint8Array,
-  unitsPerChunk = maxUnitsPerChunk
+  unitsPerChunk: number = maxUnitsPerChunk
 ): ReadableStream<string> {
   assertUnitsPerChunk(unitsPerChunk)
 

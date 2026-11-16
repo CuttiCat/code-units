@@ -1,4 +1,4 @@
-import { maxUnitsPerChunk } from "../constants.js"
+import { maxUnitsPerChunk } from "../constants.ts"
 
 /**
  * Checks that a stream chunk is within {@link maxUnitsPerChunk}.

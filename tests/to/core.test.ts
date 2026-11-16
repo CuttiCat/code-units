@@ -1,7 +1,7 @@
 import assert from "node:assert"
 import { test } from "node:test"
-import { maxUnitsPerChunk } from "@/constants.js"
-import { toCodeUnits } from "@/to/core.js"
+import { maxUnitsPerChunk } from "#/constants.ts"
+import { toCodeUnits } from "#/to/core.ts"
 
 test("toCodeUnits stores the low byte first", () => {
   const packed = toCodeUnits(new Uint8Array([0x34, 0x12, 0x00, 0xd8, 0xff, 0xff]))

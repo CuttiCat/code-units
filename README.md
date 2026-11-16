@@ -109,8 +109,8 @@ Full API documentation is available in JSDoc comments. Use IDE autocomplete to b
 
 ## Requirements
 
-- Node.js >= 22.18.0
-- pnpm >= 10.17.0
+- Node.js >= 24.14.0
+- pnpm >= 12.21.0
 - TypeScript >= 5.9.0
 
 [^1]: Firefox before 97 (January 2022) could turn a lone surrogate in `localStorage` into `U+FFFD`

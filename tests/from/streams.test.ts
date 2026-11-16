@@ -1,8 +1,8 @@
 import assert from "node:assert"
 import { test } from "node:test"
-import { fromCodeUnits } from "@/from/core.js"
-import { fromCodeUnitsStream, fromCodeUnitsTransform } from "@/from/streams.js"
-import { maxUnitsPerChunk } from "@/constants.js"
+import { fromCodeUnits } from "#/from/core.ts"
+import { fromCodeUnitsStream, fromCodeUnitsTransform } from "#/from/streams.ts"
+import { maxUnitsPerChunk } from "#/constants.ts"
 
 // Tests
 

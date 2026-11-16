@@ -1,4 +1,4 @@
-import { assertCodeUnitLength } from "../internal/assertions.js"
+import { assertCodeUnitLength } from "../internal/assertions.ts"
 
 /**
  * Turns UTF-16 code units back into bytes.
@@ -10,7 +10,10 @@ import { assertCodeUnitLength } from "../internal/assertions.js"
  * @throws {TypeError} When `length` is not a finite integer.
  * @throws {RangeError} When `length` is negative or greater than `value.length * 2`.
  */
-export function fromCodeUnits(value: string, length = value.length * 2): Uint8Array<ArrayBuffer> {
+export function fromCodeUnits(
+  value: string,
+  length: number = value.length * 2
+): Uint8Array<ArrayBuffer> {
   assertCodeUnitLength(value, length)
 
   const bytes = new Uint8Array(length)
