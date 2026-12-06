@@ -50,6 +50,7 @@ and reads that string back. Built as an ESM module via tsdown. Source in `lib/`,
   - `.editorconfig`
   - `.gitignore`
   - `.gitattributes`
+  - `.husky/` — git hooks (`pre-commit`, `pre-push`), installed by `pnpm install`
   - `.vscode/`
     - `settings.json` — shared editor settings
     - `extensions.json` — recommended VS Code extensions
