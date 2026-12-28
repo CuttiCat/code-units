@@ -1,7 +1,7 @@
-import assert from "node:assert"
+import assert from "node:assert/strict"
 import { test } from "node:test"
-import { fromCodeUnits } from "#/from/core.ts"
 import { maxUnitsPerChunk } from "#/constants.ts"
+import { fromCodeUnits } from "#/from/core.ts"
 
 test("fromCodeUnits reads the low byte first", () => {
   assert.deepStrictEqual(
